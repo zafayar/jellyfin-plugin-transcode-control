@@ -1,0 +1,28 @@
+---
+name: "Transcode Control"
+guid: "f7cc665b-b8c9-45fb-a4f0-47a822f48c43"
+version: "1.2.1.0"
+targetAbi: "12.4.0.0"
+framework: "net10.0"
+overview: "Rule-based control over when Jellyfin is allowed to transcode"
+description: >
+  Transcode Control lets administrators decide, per playback, how much work the
+  server may do: allow everything, block video re-encoding, block all re-encoding
+  (remux only) or require direct play. Rules match on client IP / network
+  (local vs remote, CIDR ranges), file size, source bitrate, resolution, codec,
+  user, library, client and media type, and can also cap the streaming bitrate
+  or limit concurrent video transcodes.
+category: "General"
+owner: "zafayar"
+artifacts:
+- "Jellyfin.Plugin.TranscodeControl.dll"
+changelog: >
+  1.2.1.0: history storage moved to EF Core (the server's own SQLite stack); existing history
+  databases are used as-is.
+  1.2.0.0: decision history - logged decisions are stored (IPs masked) and shown on a new History
+  tab with summary tiles, filters, details, CSV export and "test with these values"; retention is
+  applied by a daily scheduled task.
+  1.1.0.0: rule selection now uses priority, a configurable strategy (most specific by default,
+  most restrictive, most permissive or first match) and list order as tie-breaker; bitrate caps
+  can combine; the rule tester explains why each rule won, lost or did not match.
+  1.0.0.0: initial release for Jellyfin 12.4.

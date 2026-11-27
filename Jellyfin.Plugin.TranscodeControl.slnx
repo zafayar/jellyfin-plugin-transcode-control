@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="Jellyfin.Plugin.TranscodeControl/Jellyfin.Plugin.TranscodeControl.csproj" />
+  <Folder Name="/tests/">
+    <Project Path="tests/Jellyfin.Plugin.TranscodeControl.Tests/Jellyfin.Plugin.TranscodeControl.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Transcode Control</title>
+</head>
+<body>
+    <div id="TranscodeControlConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-select,emby-checkbox">
+        <div data-role="content">
+            <div class="content-primary">
+                <style>
+                    /* Everything is scoped to the page and uses translucent fills / currentColor so it works in every Jellyfin theme. */
+                    #TranscodeControlConfigPage { --tc-violet: #8b5cf6; --tc-cyan: #06b6d4; --tc-line: rgba(128,128,128,.28); --tc-fill: rgba(128,128,128,.08); }
+                    #TranscodeControlConfigPage .tc-hero { display: flex; align-items: center; gap: 1.1em; margin: .5em 0 1.6em; }
+                    #TranscodeControlConfigPage .tc-hero svg { width: 4.2em; height: 4.2em; flex: none; filter: drop-shadow(0 .3em .6em rgba(0,0,0,.25)); }
+                    #TranscodeControlConfigPage .tc-hero h2 { margin: 0; font-size: 1.7em; }
+                    #TranscodeControlConfigPage .tc-hero p { margin: .25em 0 0; opacity: .75; }
+                    #TranscodeControlConfigPage .tc-status { margin-left: auto; padding: .35em .9em; border-radius: 1em; font-weight: 600; font-size: .85em; white-space: nowrap; }
+                    #TranscodeControlConfigPage .tc-status.on { background: rgba(34,197,94,.15); color: #22c55e; }
+                    #TranscodeControlConfigPage .tc-status.off { background: rgba(148,163,184,.18); color: #94a3b8; }
+                    #TranscodeControlConfigPage .tc-card { background: var(--tc-fill); border: 1px solid var(--tc-line); border-radius: .8em; padding: 1.1em 1.4em .4em; margin-bottom: 1.4em; }
+                    #TranscodeControlConfigPage .tc-card-title { display: flex; align-items: center; gap: .6em; margin: 0 0 .9em; font-size: 1.15em; font-weight: 600; }
+                    #TranscodeControlConfigPage .tc-card-title > .material-icons { color: var(--tc-violet); }
+                    #TranscodeControlConfigPage .tc-card-title .tc-spacer { flex: 1; }
+                    #TranscodeControlConfigPage .tc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15em, 1fr)); column-gap: 1.5em; }
+                    #TranscodeControlConfigPage .tc-sub { margin: .6em 0 .4em; font-size: .8em; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .6; }
+
+                    #TranscodeControlConfigPage .tc-rule { border: 1px solid var(--tc-line); border-left: .3em solid var(--tc-accent, var(--tc-violet)); border-radius: .6em; margin-bottom: .8em; background: rgba(128,128,128,.04); }
+                    #TranscodeControlConfigPage .tc-rule[open] { background: rgba(128,128,128,.07); }
+                    #TranscodeControlConfigPage .tc-rule.tc-disabled { opacity: .55; }
+                    #TranscodeControlConfigPage .tc-rule > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: .7em; padding: .75em 1em; }
+                    #TranscodeControlConfigPage .tc-rule > summary::-webkit-details-marker { display: none; }
+                    #TranscodeControlConfigPage .tc-chevron { transition: transform .15s ease; opacity: .7; }
+                    #TranscodeControlConfigPage .tc-rule[open] .tc-chevron { transform: rotate(90deg); }
+                    #TranscodeControlConfigPage .tc-num { flex: none; width: 1.8em; height: 1.8em; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: .85em; background: rgba(128,128,128,.18); }
+                    #TranscodeControlConfigPage .tc-summary { flex: 1; min-width: 0; }
+                    #TranscodeControlConfigPage .tc-name { font-weight: 600; }
+                    #TranscodeControlConfigPage .tc-chips { display: flex; flex-wrap: wrap; gap: .35em; margin-top: .35em; }
+                    #TranscodeControlConfigPage .tc-chip { font-size: .78em; padding: .15em .6em; border-radius: 1em; background: rgba(128,128,128,.16); white-space: nowrap; max-width: 22em; overflow: hidden; text-overflow: ellipsis; }
+                    #TranscodeControlConfigPage .tc-badge { flex: none; font-size: .8em; font-weight: 700; padding: .3em .8em; border-radius: 1em; white-space: nowrap; color: var(--tc-accent); background: color-mix(in srgb, var(--tc-accent) 16%, transparent); border: 1px solid color-mix(in srgb, var(--tc-accent) 40%, transparent); }
+                    #TranscodeControlConfigPage .tc-tools { display: flex; flex: none; }
+                    #TranscodeControlConfigPage .tc-tools button[disabled] { opacity: .3; }
+                    #TranscodeControlConfigPage .tc-body { padding: .2em 1.2em .8em 3.4em; border-top: 1px solid var(--tc-line); }
+                    #TranscodeControlConfigPage .tc-checklist { max-height: 12em; overflow-y: auto; padding: .2em .5em; border: 1px solid var(--tc-line); border-radius: .4em; }
+
+                    #TranscodeControlConfigPage .tc-empty { text-align: center; padding: 1.5em 1em 2em; opacity: .85; }
+                    #TranscodeControlConfigPage .tc-empty .material-icons { font-size: 3em; opacity: .4; }
+
+                    #TranscodeControlConfigPage .tc-act-AllowAll { --tc-accent: #22c55e; }
+                    #TranscodeControlConfigPage .tc-act-BlockVideoTranscode { --tc-accent: #eab308; }
+                    #TranscodeControlConfigPage .tc-act-BlockAllTranscode { --tc-accent: #f97316; }
+                    #TranscodeControlConfigPage .tc-act-DirectPlayOnly { --tc-accent: #ef4444; }
+
+                    #TranscodeControlConfigPage table.tc-sim { border-collapse: collapse; width: 100%; margin: 1em 0; font-size: .92em; }
+                    #TranscodeControlConfigPage table.tc-sim th { text-align: left; font-size: .8em; text-transform: uppercase; letter-spacing: .06em; opacity: .65; }
+                    #TranscodeControlConfigPage table.tc-sim td, #TranscodeControlConfigPage table.tc-sim th { border-bottom: 1px solid var(--tc-line); padding: .5em .6em; }
+                    #TranscodeControlConfigPage .tc-chip-strong { background: color-mix(in srgb, var(--tc-violet) 30%, transparent); font-weight: 700; }
+                    #TranscodeControlConfigPage .tc-chip-faint { background: transparent; border: 1px dashed var(--tc-line); font-variant-numeric: tabular-nums; }
+                    #TranscodeControlConfigPage .tc-explain { display: flex; gap: .6em; align-items: flex-start; padding: .8em 1em; border-radius: .5em; background: color-mix(in srgb, var(--tc-violet) 12%, transparent); margin: .8em 0; }
+                    #TranscodeControlConfigPage .tc-explain .material-icons { color: var(--tc-violet); }
+                    #TranscodeControlConfigPage .tc-source-title { margin: 1.2em 0 .2em; font-weight: 600; }
+                    #TranscodeControlConfigPage table.tc-trace td:first-child { width: 1.6em; text-align: center; }
+                    #TranscodeControlConfigPage table.tc-trace tr.tc-nomatch { opacity: .55; }
+                    #TranscodeControlConfigPage table.tc-trace tr.tc-winner td { font-weight: 600; }
+                    #TranscodeControlConfigPage .tc-ok { color: #22c55e; }
+                    #TranscodeControlConfigPage .tc-win { color: #eab308; }
+                    #TranscodeControlConfigPage .tc-save { position: sticky; bottom: 0; padding: .8em 0; z-index: 1; }
+
+                    /* Tabs */
+                    #TranscodeControlConfigPage .tc-tabs { display: flex; gap: .3em; border-bottom: 1px solid var(--tc-line); margin: 0 0 1.4em; }
+                    #TranscodeControlConfigPage .tc-tab { display: inline-flex; align-items: center; gap: .4em; background: none; border: 0; border-bottom: .2em solid transparent; color: inherit; font: inherit; font-weight: 600; padding: .6em 1.1em; cursor: pointer; opacity: .65; }
+                    #TranscodeControlConfigPage .tc-tab:hover { opacity: .9; }
+                    #TranscodeControlConfigPage .tc-tab.active { opacity: 1; border-bottom-color: var(--tc-violet); }
+
+                    /* History */
+                    #TranscodeControlConfigPage .tc-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(11em, 1fr)); gap: 1em; margin-bottom: 1.4em; }
+                    #TranscodeControlConfigPage .tc-tile { display: flex; flex-direction: column; align-items: flex-start; gap: .2em; text-align: left; font: inherit; color: inherit; cursor: pointer; padding: .9em 1.1em; border-radius: .8em; background: var(--tc-fill); border: 1px solid var(--tc-line); border-top: .25em solid var(--tc-accent, var(--tc-violet)); }
+                    #TranscodeControlConfigPage .tc-tile:hover { background: rgba(128,128,128,.14); }
+                    #TranscodeControlConfigPage .tc-tile-static { cursor: default; }
+                    #TranscodeControlConfigPage .tc-tile-static:hover { background: var(--tc-fill); }
+                    #TranscodeControlConfigPage .tc-tile-value { font-size: 1.9em; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+                    #TranscodeControlConfigPage .tc-tile-text { font-size: 1.15em; padding-top: .35em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+                    #TranscodeControlConfigPage .tc-tile-label { font-size: .85em; opacity: .7; }
+                    #TranscodeControlConfigPage .tc-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .6em; margin-bottom: .6em; }
+                    #TranscodeControlConfigPage .tc-spacer { flex: 1; }
+                    #TranscodeControlConfigPage .tc-seg { display: inline-flex; border: 1px solid var(--tc-line); border-radius: .5em; overflow: hidden; }
+                    #TranscodeControlConfigPage .tc-seg button { background: none; border: 0; color: inherit; font: inherit; font-size: .88em; padding: .45em .85em; cursor: pointer; opacity: .75; }
+                    #TranscodeControlConfigPage .tc-seg button + button { border-left: 1px solid var(--tc-line); }
+                    #TranscodeControlConfigPage .tc-seg button.active { opacity: 1; background: color-mix(in srgb, var(--tc-violet) 28%, transparent); font-weight: 600; }
+                    #TranscodeControlConfigPage .tc-auto { font-size: .9em; margin: 0; }
+                    #TranscodeControlConfigPage table.tc-hist { border-collapse: collapse; width: 100%; font-size: .9em; }
+                    #TranscodeControlConfigPage table.tc-hist th { text-align: left; font-size: .78em; text-transform: uppercase; letter-spacing: .06em; opacity: .65; padding: .5em .6em; border-bottom: 1px solid var(--tc-line); }
+                    #TranscodeControlConfigPage table.tc-hist td { padding: .55em .6em; border-bottom: 1px solid var(--tc-line); vertical-align: top; }
+                    #TranscodeControlConfigPage table.tc-hist tr.tc-row { cursor: pointer; }
+                    #TranscodeControlConfigPage table.tc-hist tr.tc-row:hover { background: rgba(128,128,128,.08); }
+                    #TranscodeControlConfigPage table.tc-hist tr.tc-row.open { background: rgba(128,128,128,.1); }
+                    #TranscodeControlConfigPage .tc-muted { opacity: .65; font-size: .88em; }
+                    #TranscodeControlConfigPage .tc-count { font-size: .75em; font-weight: 700; padding: .05em .45em; border-radius: 1em; background: rgba(128,128,128,.2); margin-left: .3em; }
+                    #TranscodeControlConfigPage .tc-arrow { opacity: .5; margin: 0 .2em; }
+                    #TranscodeControlConfigPage .tc-detail td { background: rgba(128,128,128,.05); padding: .8em 1.2em 1em; }
+                    #TranscodeControlConfigPage .tc-detail dl { display: grid; grid-template-columns: max-content 1fr; gap: .3em 1.2em; margin: 0 0 .8em; }
+                    #TranscodeControlConfigPage .tc-detail dt { opacity: .65; }
+                    #TranscodeControlConfigPage .tc-detail dd { margin: 0; }
+                    #TranscodeControlConfigPage .tc-pager { display: flex; align-items: center; margin-top: .4em; padding-bottom: .6em; }
+                    #TranscodeControlConfigPage .tc-pager button[disabled] { opacity: .3; cursor: default; }
+                    #TranscodeControlConfigPage .tc-detail a { text-decoration: none; display: inline-flex; align-items: center; gap: .3em; }
+                    #TranscodeControlConfigPage .tc-hist-empty { text-align: center; padding: 2em 1em; opacity: .75; }
+                    #TranscodeControlConfigPage .tc-hist-empty .material-icons { font-size: 2.6em; opacity: .4; display: block; margin-bottom: .3em; }
+                    #TranscodeControlConfigPage .tc-out-Blocked { --tc-accent: #ef4444; }
+                    #TranscodeControlConfigPage .tc-out-Stopped { --tc-accent: #f97316; }
+                    #TranscodeControlConfigPage .tc-out-Capped { --tc-accent: #eab308; }
+                    #TranscodeControlConfigPage .tc-out-Allowed { --tc-accent: #22c55e; }
+                    @media (max-width: 40em) {
+                        #TranscodeControlConfigPage table.tc-hist .tc-hide-sm { display: none; }
+                    }
+
+                    @media (max-width: 40em) {
+                        #TranscodeControlConfigPage .tc-body { padding-left: 1em; }
+                        #TranscodeControlConfigPage .tc-badge { display: none; }
+                        #TranscodeControlConfigPage .tc-hero .tc-status { display: none; }
+                    }
+                </style>
+
+                <div class="tc-hero">
+                    <svg viewBox="0 0 512 512" aria-hidden="true">
+                        <defs>
+                            <linearGradient id="tcIconBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset=".55" stop-color="#6366f1"/><stop offset="1" stop-color="#06b6d4"/></linearGradient>
+                            <linearGradient id="tcIconKnob" gradientUnits="userSpaceOnUse" x1="322" y1="0" x2="430" y2="0"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#22d3ee"/></linearGradient>
+                        </defs>
+                        <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#tcIconBg)"/>
+                        <path d="M168 132 L168 380 Q168 404 189 392 L380 280 Q400 268 380 256 L189 120 Q168 108 168 132 Z" fill="#fff" fill-opacity=".95"/>
+                        <circle cx="376" cy="376" r="104" fill="#0f172a" stroke="#fff" stroke-opacity=".9" stroke-width="10"/>
+                        <g stroke-linecap="round" stroke-width="12">
+                            <line x1="322" y1="336" x2="430" y2="336" stroke="#fff" stroke-opacity=".22"/>
+                            <line x1="322" y1="376" x2="430" y2="376" stroke="#fff" stroke-opacity=".22"/>
+                            <line x1="322" y1="416" x2="430" y2="416" stroke="#fff" stroke-opacity=".22"/>
+                            <line x1="322" y1="336" x2="398" y2="336" stroke="url(#tcIconKnob)"/>
+                            <line x1="322" y1="376" x2="348" y2="376" stroke="url(#tcIconKnob)"/>
+                            <line x1="322" y1="416" x2="412" y2="416" stroke="url(#tcIconKnob)"/>
+                        </g>
+                        <circle cx="398" cy="336" r="15" fill="#fff"/><circle cx="348" cy="376" r="15" fill="#fff"/><circle cx="412" cy="416" r="15" fill="#fff"/>
+                    </svg>
+                    <div>
+                        <h2>Transcode Control</h2>
+                        <p>Decide per playback whether the server may transcode, based on who, where and what.</p>
+                    </div>
+                    <span id="tcStatus" class="tc-status off">Disabled</span>
+                </div>
+
+                <div class="tc-tabs" role="tablist">
+                    <button type="button" class="tc-tab active" role="tab" data-tab="settings"><span class="material-icons tune" aria-hidden="true"></span><span>Settings</span></button>
+                    <button type="button" class="tc-tab" role="tab" data-tab="history"><span class="material-icons history" aria-hidden="true"></span><span>History</span></button>
+                </div>
+
+                <div id="tcTabSettings" class="tc-tabpanel">
+                <form id="TranscodeControlConfigForm">
+                    <div class="tc-card">
+                        <div class="tc-card-title"><span class="material-icons settings" aria-hidden="true"></span><span>General</span></div>
+
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input id="tcEnabled" type="checkbox" is="emby-checkbox" />
+                                <span>Enable transcode policy</span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription">When disabled, Jellyfin behaves exactly as without this plugin.</div>
+                        </div>
+
+                        <div class="tc-grid">
+                            <div class="selectContainer">
+                                <label class="selectLabel" for="tcDefaultAction">Default action (no rule matches)</label>
+                                <select is="emby-select" id="tcDefaultAction" class="emby-select-withcolor emby-select"></select>
+                            </div>
+                            <div class="inputContainer">
+                                <label class="inputLabel inputLabelUnfocused" for="tcMaxConcurrent">Max concurrent video transcodes</label>
+                                <input id="tcMaxConcurrent" type="number" is="emby-input" min="0" step="1" />
+                                <div class="fieldDescription">Server-wide, 0 = unlimited.</div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div class="tc-card">
+                        <div class="tc-card-title"><span class="material-icons history" aria-hidden="true"></span><span>Logging &amp; history</span></div>
+
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input id="tcLog" type="checkbox" is="emby-checkbox" />
+                                <span>Log and record every decision</span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription">Blocked and stopped playback is always logged and recorded. Turn this on to also include allowed transcodes.</div>
+                        </div>
+
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input id="tcHistoryEnabled" type="checkbox" is="emby-checkbox" />
+                                <span>Keep decision history</span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription">Stores every logged decision in a database shown on the History tab. Client IPs are stored masked (203.0.113.x); only administrators can read it.</div>
+                        </div>
+
+                        <div class="tc-grid">
+                            <div class="inputContainer">
+                                <label class="inputLabel inputLabelUnfocused" for="tcRetentionDays">Keep history for (days)</label>
+                                <input id="tcRetentionDays" type="number" is="emby-input" min="1" step="1" />
+                            </div>
+                            <div class="inputContainer">
+                                <label class="inputLabel inputLabelUnfocused" for="tcMaxRows">Maximum rows</label>
+                                <input id="tcMaxRows" type="number" is="emby-input" min="1000" step="1000" />
+                                <div class="fieldDescription">Pruned daily by the scheduled task <i>Prune transcode decision history</i>.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tc-card">
+                        <div class="tc-card-title"><span class="material-icons security" aria-hidden="true"></span><span>Enforcement</span></div>
+
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input id="tcEnforce" type="checkbox" is="emby-checkbox" />
+                                <span>Stop active sessions that violate the policy</span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription">Safety net for clients that request transcoded streams without asking the server first.</div>
+                        </div>
+
+                        <div class="checkboxContainer">
+                            <label class="emby-checkbox-label">
+                                <input id="tcNotify" type="checkbox" is="emby-checkbox" />
+                                <span>Show a message on the client when its playback is stopped</span>
+                            </label>
+                        </div>
+
+                        <div class="tc-grid">
+                            <div class="inputContainer">
+                                <label class="inputLabel inputLabelUnfocused" for="tcNotifyHeader">Message header</label>
+                                <input id="tcNotifyHeader" type="text" is="emby-input" />
+                            </div>
+                            <div class="inputContainer">
+                                <label class="inputLabel inputLabelUnfocused" for="tcNotifyText">Message text</label>
+                                <input id="tcNotifyText" type="text" is="emby-input" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tc-card">
+                        <div class="tc-card-title">
+                            <span class="material-icons rule" aria-hidden="true"></span><span>Rules</span>
+                            <span class="tc-spacer"></span>
+                            <button is="emby-button" type="button" id="tcAddRule" class="raised button-submit emby-button" style="margin:0;padding:.4em 1em">
+                                <span class="material-icons add" aria-hidden="true"></span><span>Add rule</span>
+                            </button>
+                        </div>
+                        <p class="fieldDescription" style="margin-top:0">A rule matches when <b>all</b> of its conditions hold (empty conditions are ignored). When several rules match, the one with the highest <b>priority</b> wins; among equal priorities the strategy below decides, and list order breaks any remaining tie.</p>
+
+                        <div class="tc-grid">
+                            <div class="selectContainer">
+                                <label class="selectLabel" for="tcResolution">When several rules match</label>
+                                <select is="emby-select" id="tcResolution" class="emby-select-withcolor emby-select"></select>
+                                <div class="fieldDescription" id="tcResolutionHelp"></div>
+                            </div>
+                            <div class="checkboxContainer checkboxContainer-withDescription" style="align-self:center">
+                                <label class="emby-checkbox-label">
+                                    <input id="tcCombineCaps" type="checkbox" is="emby-checkbox" />
+                                    <span>Combine bitrate caps</span>
+                                </label>
+                                <div class="fieldDescription checkboxFieldDescription">Apply the lowest cap of all matching rules at the winning priority, not only the winner's.</div>
+                            </div>
+                        </div>
+
+                        <div id="tcRules"></div>
+                        <div id="tcNoRules" class="tc-empty">
+                            <div class="material-icons playlist_add" aria-hidden="true"></div>
+                            <p>No rules yet &mdash; the default action applies to every playback.</p>
+                        </div>
+                    </div>
+
+                    <div class="tc-save">
+                        <button is="emby-button" type="submit" class="raised button-submit block emby-button">
+                            <span>Save</span>
+                        </button>
+                    </div>
+                </form>
+
+                <div class="tc-card">
+                    <div class="tc-card-title"><span class="material-icons science" aria-hidden="true"></span><span>Test the saved rules</span></div>
+                    <p class="fieldDescription" style="margin-top:0">Evaluates the <b>saved</b> configuration for a hypothetical playback. Nothing is played.</p>
+                    <div class="tc-grid">
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="tcSimIp">Client IP</label>
+                            <input id="tcSimIp" type="text" is="emby-input" placeholder="203.0.113.7" />
+                        </div>
+                        <div class="selectContainer">
+                            <label class="selectLabel" for="tcSimUser">User</label>
+                            <select is="emby-select" id="tcSimUser" class="emby-select-withcolor emby-select"></select>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="tcSimClient">Client / device name</label>
+                            <input id="tcSimClient" type="text" is="emby-input" placeholder="Jellyfin Web" />
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="tcSimItem">Item id</label>
+                            <input id="tcSimItem" type="text" is="emby-input" placeholder="From the item page URL (?id=...)" />
+                        </div>
+                    </div>
+                    <button is="emby-button" type="button" id="tcSimulate" class="raised button-alt emby-button">
+                        <span class="material-icons play_arrow" aria-hidden="true"></span><span>Run test</span>
+                    </button>
+                    <div id="tcSimResult"></div>
+                </div>
+                </div>
+
+                <div id="tcTabHistory" class="tc-tabpanel" hidden>
+                    <div id="tcHistoryNotice" class="tc-explain" hidden><span class="material-icons info" aria-hidden="true"></span><span></span></div>
+
+                    <div class="tc-tiles">
+                        <button type="button" class="tc-tile tc-act-DirectPlayOnly" data-outcomes="Blocked"><span class="tc-tile-value" id="tcTileBlocked">–</span><span class="tc-tile-label">Blocked</span></button>
+                        <button type="button" class="tc-tile tc-act-BlockAllTranscode" data-outcomes="Stopped"><span class="tc-tile-value" id="tcTileStopped">–</span><span class="tc-tile-label">Sessions stopped</span></button>
+                        <button type="button" class="tc-tile tc-act-AllowAll" data-outcomes="Allowed,Capped"><span class="tc-tile-value" id="tcTileAllowed">–</span><span class="tc-tile-label">Transcodes allowed</span></button>
+                        <div class="tc-tile tc-tile-static"><span class="tc-tile-value tc-tile-text" id="tcTileRule">–</span><span class="tc-tile-label" id="tcTileRuleLabel">Busiest rule</span></div>
+                    </div>
+
+                    <div class="tc-card">
+                        <div class="tc-toolbar">
+                            <div class="tc-seg" id="tcPeriod" role="group" aria-label="Period">
+                                <button type="button" data-days="1">24 h</button>
+                                <button type="button" data-days="7" class="active">7 days</button>
+                                <button type="button" data-days="30">30 days</button>
+                                <button type="button" data-days="0">All</button>
+                            </div>
+                            <div class="tc-seg" id="tcOutcomes" role="group" aria-label="Outcome">
+                                <button type="button" data-outcome="Blocked">Blocked</button>
+                                <button type="button" data-outcome="Stopped">Stopped</button>
+                                <button type="button" data-outcome="Capped">Capped</button>
+                                <button type="button" data-outcome="Allowed">Allowed</button>
+                            </div>
+                            <span class="tc-spacer"></span>
+                            <label class="emby-checkbox-label tc-auto"><input id="tcAutoRefresh" type="checkbox" is="emby-checkbox" /><span>Auto-refresh</span></label>
+                            <button is="paper-icon-button-light" type="button" class="paper-icon-button-light" id="tcHistRefresh" title="Refresh" aria-label="Refresh"><span class="material-icons refresh" aria-hidden="true"></span></button>
+                            <button is="paper-icon-button-light" type="button" class="paper-icon-button-light" id="tcHistExport" title="Export CSV" aria-label="Export CSV"><span class="material-icons file_download" aria-hidden="true"></span></button>
+                            <button is="paper-icon-button-light" type="button" class="paper-icon-button-light" id="tcHistClear" title="Clear history" aria-label="Clear history"><span class="material-icons delete_sweep" aria-hidden="true"></span></button>
+                        </div>
+                        <div class="tc-grid">
+                            <div class="selectContainer">
+                                <label class="selectLabel" for="tcHistUser">User</label>
+                                <select is="emby-select" id="tcHistUser" class="emby-select-withcolor emby-select"></select>
+                            </div>
+                            <div class="inputContainer">
+                                <label class="inputLabel inputLabelUnfocused" for="tcHistSearch">Search</label>
+                                <input id="tcHistSearch" type="search" is="emby-input" placeholder="Item, client, device, IP or rule" />
+                            </div>
+                        </div>
+
+                        <div id="tcHistTable"></div>
+                        <div class="tc-pager">
+                            <span id="tcHistRange" class="fieldDescription"></span>
+                            <span class="tc-spacer"></span>
+                            <button is="paper-icon-button-light" type="button" class="paper-icon-button-light" id="tcHistPrev" title="Newer" aria-label="Newer"><span class="material-icons chevron_left" aria-hidden="true"></span></button>
+                            <button is="paper-icon-button-light" type="button" class="paper-icon-button-light" id="tcHistNext" title="Older" aria-label="Older"><span class="material-icons chevron_right" aria-hidden="true"></span></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <script type="text/javascript">
+            (function () {
+                'use strict';
+
+                var pluginId = 'f7cc665b-b8c9-45fb-a4f0-47a822f48c43';
+                var page = document.querySelector('#TranscodeControlConfigPage');
+                var actions = [
+                    { value: 'AllowAll', text: 'Allow everything (including video transcoding)', short: 'Allow all' },
+                    { value: 'BlockVideoTranscode', text: 'Block video transcoding (audio transcode / remux allowed)', short: 'No video transcode' },
+                    { value: 'BlockAllTranscode', text: 'Block all transcoding (remux / direct stream allowed)', short: 'No transcoding' },
+                    { value: 'DirectPlayOnly', text: 'Direct play only', short: 'Direct play only' }
+                ];
+                var networks = [
+                    { value: 'Any', text: 'Any network' },
+                    { value: 'Local', text: 'Local (LAN) clients only' },
+                    { value: 'Remote', text: 'Remote clients only' }
+                ];
+                var mediaTypes = [
+                    { value: 'Any', text: 'Any media' },
+                    { value: 'Video', text: 'Video only' },
+                    { value: 'Audio', text: 'Audio only' }
+                ];
+                var resolutions = [
+                    { value: 'MostSpecific', text: 'Most specific rule wins', help: 'Rules about who (users, clients) beat rules about where (IP ranges, network), which beat rules about what (media). Within a category, more conditions win. Shown on each rule as who·where·what.' },
+                    { value: 'MostRestrictive', text: 'Most restrictive rule wins', help: 'The strictest action among matching rules applies (deny overrides). Safe default for shared servers.' },
+                    { value: 'MostPermissive', text: 'Most permissive rule wins', help: 'The most lenient action among matching rules applies (allow overrides). Useful when rules are exemptions on top of a strict default action.' },
+                    { value: 'FirstMatch', text: 'First matching rule wins', help: 'Classic firewall behaviour: the first matching rule in list order applies.' }
+                ];
+                var kinds = { DirectPlay: 'Direct play', Remux: 'Remux / direct stream', AudioTranscode: 'Audio transcode', VideoTranscode: 'Video transcode' };
+                var kindAction = { DirectPlay: 'DirectPlayOnly', Remux: 'BlockAllTranscode', AudioTranscode: 'BlockVideoTranscode', VideoTranscode: 'AllowAll' };
+                var state = { rules: [], users: [], libraries: [], open: {} };
+
+                function esc(value) {
+                    return String(value == null ? '' : value)
+                        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+                }
+
+                function options(list, selected) {
+                    return list.map(function (o) {
+                        return '<option value="' + o.value + '"' + (o.value === selected ? ' selected' : '') + '>' + esc(o.text) + '</option>';
+                    }).join('');
+                }
+
+                function actionInfo(value) {
+                    return actions.filter(function (a) { return a.value === value; })[0] || actions[0];
+                }
+
+                function newGuid() {
+                    if (window.crypto && window.crypto.randomUUID) {
+                        return window.crypto.randomUUID();
+                    }
+                    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+                        var r = Math.random() * 16 | 0;
+                        return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+                    });
+                }
+
+                function numberOrNull(value) {
+                    if (value === null || value === undefined || String(value).trim() === '') {
+                        return null;
+                    }
+                    var n = Number(value);
+                    return isNaN(n) ? null : n;
+                }
+
+                function sameId(a, b) {
+                    return String(a).replace(/-/g, '').toLowerCase() === String(b).replace(/-/g, '').toLowerCase();
+                }
+
+                function range(min, max, unit) {
+                    if (min != null && max != null) { return min + '–' + max + unit; }
+                    if (min != null) { return '≥ ' + min + unit; }
+                    if (max != null) { return '≤ ' + max + unit; }
+                    return null;
+                }
+
+                function isSet(v) { return v != null && String(v).trim() !== ''; }
+
+                // Mirrors RuleSpecificity.Of on the server: who·where·what.
+                function specificity(rule) {
+                    var who = (rule.UserIds && rule.UserIds.length ? 2 : 0) + (isSet(rule.Clients) ? 1 : 0);
+                    var where = (isSet(rule.IpRanges) ? (rule.InvertIpRanges ? 1 : 2) : 0) + (rule.Network && rule.Network !== 'Any' ? 1 : 0);
+                    var what = (rule.MediaType && rule.MediaType !== 'Any' ? 1 : 0) + (rule.LibraryIds && rule.LibraryIds.length ? 1 : 0) + (isSet(rule.VideoCodecs) ? 1 : 0) +
+                        (rule.MinFileSizeMb != null || rule.MaxFileSizeMb != null ? 1 : 0) +
+                        (rule.MinSourceBitrateMbps != null || rule.MaxSourceBitrateMbps != null ? 1 : 0) +
+                        (rule.MinVideoHeight != null || rule.MaxVideoHeight != null ? 1 : 0);
+                    return who + '·' + where + '·' + what;
+                }
+
+                function currentResolution() {
+                    return page.querySelector('#tcResolution').value || 'MostSpecific';
+                }
+
+                // Chips describing how the rule competes with others (priority, specificity).
+                function rankChips(rule) {
+                    var html = '';
+                    if (rule.Priority) {
+                        html += '<span class="tc-chip tc-chip-strong" title="Higher priority always wins">Priority ' + esc(rule.Priority) + '</span>';
+                    }
+                    if (currentResolution() === 'MostSpecific') {
+                        html += '<span class="tc-chip tc-chip-faint" title="Specificity: who · where · what">' + esc(specificity(rule)) + '</span>';
+                    }
+                    return html;
+                }
+
+                // One-line, human readable description of a rule's conditions.
+                function conditionChips(rule) {
+                    var chips = [];
+                    if (rule.Network === 'Local') { chips.push('Local network'); }
+                    if (rule.Network === 'Remote') { chips.push('Remote'); }
+                    if (rule.IpRanges && rule.IpRanges.trim()) { chips.push((rule.InvertIpRanges ? 'IP not in ' : 'IP in ') + rule.IpRanges.trim()); }
+                    if (rule.Clients && rule.Clients.trim()) { chips.push('Client: ' + rule.Clients.trim()); }
+                    if (rule.MediaType && rule.MediaType !== 'Any') { chips.push(rule.MediaType); }
+                    var size = range(rule.MinFileSizeMb, rule.MaxFileSizeMb, ' MB');
+                    if (size) { chips.push('Size ' + size); }
+                    var bitrate = range(rule.MinSourceBitrateMbps, rule.MaxSourceBitrateMbps, ' Mbps');
+                    if (bitrate) { chips.push('Bitrate ' + bitrate); }
+                    var height = range(rule.MinVideoHeight, rule.MaxVideoHeight, 'p');
+                    if (height) { chips.push(height); }
+                    if (rule.VideoCodecs && rule.VideoCodecs.trim()) { chips.push(rule.VideoCodecs.trim()); }
+                    if (rule.UserIds && rule.UserIds.length) { chips.push(rule.UserIds.length === 1 ? userName(rule.UserIds[0]) : rule.UserIds.length + ' users'); }
+                    if (rule.LibraryIds && rule.LibraryIds.length) { chips.push(rule.LibraryIds.length === 1 ? libraryName(rule.LibraryIds[0]) : rule.LibraryIds.length + ' libraries'); }
+                    if (!chips.length) { chips.push('Matches every playback'); }
+                    if (rule.MaxStreamingBitrateMbps) { chips.push('Cap ' + rule.MaxStreamingBitrateMbps + ' Mbps'); }
+                    return chips;
+                }
+
+                function userName(id) {
+                    var u = state.users.filter(function (x) { return sameId(x.id, id); })[0];
+                    return u ? u.name : '1 user';
+                }
+
+                function libraryName(id) {
+                    var l = state.libraries.filter(function (x) { return sameId(x.id, id); })[0];
+                    return l ? l.name : '1 library';
+                }
+
+                function iconButton(cmd, icon, title, disabled) {
+                    return '<button is="paper-icon-button-light" type="button" class="paper-icon-button-light" data-cmd="' + cmd + '" title="' + title + '" aria-label="' + title + '"' + (disabled ? ' disabled' : '') + '>' +
+                        '<span class="material-icons ' + icon + '" aria-hidden="true"></span></button>';
+                }
+
+                function numberField(rule, prop, label, step, hint) {
+                    var value = rule[prop] == null ? '' : rule[prop];
+                    return '<div class="inputContainer"><label class="inputLabel">' + esc(label) + '</label>' +
+                        '<input is="emby-input" type="number" min="0" step="' + step + '" data-prop="' + prop + '" data-kind="number" value="' + esc(value) + '" />' +
+                        (hint ? '<div class="fieldDescription">' + esc(hint) + '</div>' : '') + '</div>';
+                }
+
+                function textField(rule, prop, label, hint, placeholder) {
+                    return '<div class="inputContainer"><label class="inputLabel">' + esc(label) + '</label>' +
+                        '<input is="emby-input" type="text" data-prop="' + prop + '" value="' + esc(rule[prop] || '') + '" placeholder="' + esc(placeholder || '') + '" />' +
+                        (hint ? '<div class="fieldDescription">' + esc(hint) + '</div>' : '') + '</div>';
+                }
+
+                function selectField(rule, prop, label, list) {
+                    return '<div class="selectContainer"><label class="selectLabel">' + esc(label) + '</label>' +
+                        '<select is="emby-select" class="emby-select-withcolor emby-select" data-prop="' + prop + '">' + options(list, rule[prop]) + '</select></div>';
+                }
+
+                function checklist(rule, prop, label, items) {
+                    var selected = rule[prop] || [];
+                    var html = '<div class="checkboxContainer"><label class="selectLabel">' + esc(label) + ' <span class="fieldDescription">(none selected = all)</span></label><div class="tc-checklist">';
+                    if (!items.length) {
+                        html += '<div class="fieldDescription">Nothing to list.</div>';
+                    }
+                    items.forEach(function (item) {
+                        var checked = selected.some(function (id) { return sameId(id, item.id); });
+                        html += '<label class="emby-checkbox-label"><input type="checkbox" is="emby-checkbox" data-list="' + prop + '" data-id="' + esc(item.id) + '"' + (checked ? ' checked' : '') + ' /><span>' + esc(item.name) + '</span></label>';
+                    });
+                    return html + '</div></div>';
+                }
+
+                function summaryHtml(rule, index) {
+                    var count = state.rules.length;
+                    return '<span class="material-icons chevron_right tc-chevron" aria-hidden="true"></span>' +
+                        '<span class="tc-num">' + (index + 1) + '</span>' +
+                        '<span class="tc-summary"><span class="tc-name">' + esc(rule.Name || 'Unnamed rule') + (rule.Enabled ? '' : ' (disabled)') + '</span>' +
+                            '<span class="tc-chips">' + rankChips(rule) + conditionChips(rule).map(function (c) { return '<span class="tc-chip" title="' + esc(c) + '">' + esc(c) + '</span>'; }).join('') + '</span></span>' +
+                        '<span class="tc-badge">' + esc(actionInfo(rule.Action).short) + '</span>' +
+                        '<span class="tc-tools">' +
+                            iconButton('up', 'arrow_upward', 'Move up', index === 0) +
+                            iconButton('down', 'arrow_downward', 'Move down', index === count - 1) +
+                            iconButton('copy', 'content_copy', 'Duplicate', false) +
+                            iconButton('delete', 'delete', 'Delete', false) +
+                        '</span>';
+                }
+
+                function ruleClass(rule) {
+                    return 'tc-rule tc-act-' + (rule.Action || 'AllowAll') + (rule.Enabled ? '' : ' tc-disabled');
+                }
+
+                function renderRule(rule, index) {
+                    return '<details class="' + ruleClass(rule) + '" data-index="' + index + '"' + (state.open[rule.Id] ? ' open' : '') + '>' +
+                        '<summary>' + summaryHtml(rule, index) + '</summary>' +
+                        '<div class="tc-body">' +
+                            '<div class="tc-grid">' +
+                                textField(rule, 'Name', 'Rule name') +
+                                selectField(rule, 'Action', 'When this rule matches', actions) +
+                                numberField(rule, 'MaxStreamingBitrateMbps', 'Cap streaming bitrate (Mbps)', 'any', 'Optional. Lowers the bitrate the client may request.') +
+                                '<div class="inputContainer"><label class="inputLabel">Priority</label>' +
+                                    '<input is="emby-input" type="number" step="1" data-prop="Priority" data-kind="int" value="' + esc(rule.Priority || 0) + '" />' +
+                                    '<div class="fieldDescription">Higher always wins over lower when both match. Default 0; use e.g. 100 for exemptions.</div></div>' +
+                            '</div>' +
+                            '<div class="checkboxContainer"><label class="emby-checkbox-label"><input type="checkbox" is="emby-checkbox" data-prop="Enabled" data-kind="bool"' + (rule.Enabled ? ' checked' : '') + ' /><span>Rule enabled</span></label></div>' +
+                            '<div class="tc-sub">Who &amp; where</div>' +
+                            '<div class="tc-grid">' +
+                                selectField(rule, 'Network', 'Network', networks) +
+                                textField(rule, 'IpRanges', 'IP addresses / CIDR ranges', 'Comma separated, IPv4 or IPv6, e.g. 10.8.0.0/24, 2001:db8::/32', '192.168.1.0/24') +
+                                textField(rule, 'Clients', 'Client or device name contains', 'Comma separated, case-insensitive, e.g. Roku, Infuse', '') +
+                            '</div>' +
+                            '<div class="checkboxContainer"><label class="emby-checkbox-label"><input type="checkbox" is="emby-checkbox" data-prop="InvertIpRanges" data-kind="bool"' + (rule.InvertIpRanges ? ' checked' : '') + ' /><span>Match clients NOT in the IP list</span></label></div>' +
+                            '<div class="tc-grid">' +
+                                checklist(rule, 'UserIds', 'Users', state.users) +
+                                checklist(rule, 'LibraryIds', 'Libraries', state.libraries) +
+                            '</div>' +
+                            '<div class="tc-sub">What is played</div>' +
+                            '<div class="tc-grid">' +
+                                selectField(rule, 'MediaType', 'Media type', mediaTypes) +
+                                textField(rule, 'VideoCodecs', 'Source video codec is one of', 'Comma separated, e.g. hevc, av1', '') +
+                                numberField(rule, 'MinFileSizeMb', 'File size at least (MB)', 'any') +
+                                numberField(rule, 'MaxFileSizeMb', 'File size at most (MB)', 'any') +
+                                numberField(rule, 'MinSourceBitrateMbps', 'Source bitrate at least (Mbps)', 'any') +
+                                numberField(rule, 'MaxSourceBitrateMbps', 'Source bitrate at most (Mbps)', 'any') +
+                                numberField(rule, 'MinVideoHeight', 'Video height at least (px)', '1', '2160 = 4K, 1080 = Full HD') +
+                                numberField(rule, 'MaxVideoHeight', 'Video height at most (px)', '1') +
+                            '</div>' +
+                        '</div>' +
+                    '</details>';
+                }
+
+                function render() {
+                    page.querySelector('#tcRules').innerHTML = state.rules.map(renderRule).join('');
+                    page.querySelector('#tcNoRules').style.display = state.rules.length ? 'none' : '';
+                }
+
+                function collectRule(el) {
+                    var rule = state.rules[Number(el.getAttribute('data-index'))];
+                    el.querySelectorAll('[data-prop]').forEach(function (input) {
+                        var prop = input.getAttribute('data-prop');
+                        var kind = input.getAttribute('data-kind');
+                        if (kind === 'bool') {
+                            rule[prop] = input.checked;
+                        } else if (kind === 'number') {
+                            rule[prop] = numberOrNull(input.value);
+                        } else if (kind === 'int') {
+                            rule[prop] = parseInt(input.value, 10) || 0;
+                        } else {
+                            rule[prop] = input.value;
+                        }
+                    });
+                    ['UserIds', 'LibraryIds'].forEach(function (list) {
+                        rule[list] = Array.prototype.map.call(
+                            el.querySelectorAll('input[data-list="' + list + '"]:checked'),
+                            function (c) { return c.getAttribute('data-id'); });
+                    });
+                    return rule;
+                }
+
+                // Copy what is on screen back into state.rules (called before re-rendering or saving).
+                function collect() {
+                    page.querySelectorAll('#tcRules .tc-rule').forEach(collectRule);
+                }
+
+                function defaultRule() {
+                    return {
+                        Id: newGuid(), Name: 'New rule', Enabled: true, Priority: 0, Network: 'Remote', IpRanges: '', InvertIpRanges: false,
+                        MediaType: 'Any', MinFileSizeMb: null, MaxFileSizeMb: null, MinSourceBitrateMbps: null, MaxSourceBitrateMbps: null,
+                        MinVideoHeight: null, MaxVideoHeight: null, VideoCodecs: '', Clients: '', UserIds: [], LibraryIds: [],
+                        Action: 'BlockAllTranscode', MaxStreamingBitrateMbps: null
+                    };
+                }
+
+                function updateStatus() {
+                    var on = page.querySelector('#tcEnabled').checked;
+                    var status = page.querySelector('#tcStatus');
+                    status.className = 'tc-status ' + (on ? 'on' : 'off');
+                    status.textContent = on ? 'Active' : 'Disabled';
+                }
+
+                function validateIpRanges() {
+                    var lists = state.rules.map(function (r) { return r.IpRanges || ''; }).filter(function (v) { return v.trim(); });
+                    return Promise.all(lists.map(function (value) {
+                        return ApiClient.getJSON(ApiClient.getUrl('TranscodeControl/ValidateIpRanges', { value: value }));
+                    })).then(function (results) {
+                        return [].concat.apply([], results);
+                    });
+                }
+
+                function loadLookups() {
+                    return Promise.all([
+                        ApiClient.getUsers().catch(function () { return []; }),
+                        ApiClient.getVirtualFolders().catch(function () { return []; })
+                    ]).then(function (results) {
+                        state.users = results[0].map(function (u) { return { id: u.Id, name: u.Name }; });
+                        state.libraries = results[1].map(function (f) { return { id: f.ItemId, name: f.Name }; });
+                        page.querySelector('#tcSimUser').innerHTML = '<option value="">(no user)</option>' + state.users.map(function (u) {
+                            return '<option value="' + esc(u.id) + '">' + esc(u.name) + '</option>';
+                        }).join('');
+                        fillHistoryUsers();
+                    });
+                }
+
+                function updateResolutionHelp() {
+                    var r = resolutions.filter(function (x) { return x.value === currentResolution(); })[0] || resolutions[0];
+                    page.querySelector('#tcResolutionHelp').textContent = r.help;
+                }
+
+                page.querySelector('#tcDefaultAction').innerHTML = options(actions, 'AllowAll');
+                page.querySelector('#tcResolution').innerHTML = options(resolutions, 'MostSpecific');
+                page.querySelector('#tcEnabled').addEventListener('change', updateStatus);
+                page.querySelector('#tcResolution').addEventListener('change', function () {
+                    updateResolutionHelp();
+                    collect();
+                    render(); // specificity chips are only shown for "most specific"
+                });
+
+                page.addEventListener('pageshow', function () {
+                    Dashboard.showLoadingMsg();
+                    Promise.all([ApiClient.getPluginConfiguration(pluginId), loadLookups()]).then(function (results) {
+                        var config = results[0];
+                        page.querySelector('#tcEnabled').checked = config.Enabled;
+                        page.querySelector('#tcDefaultAction').value = config.DefaultAction || 'AllowAll';
+                        page.querySelector('#tcMaxConcurrent').value = config.MaxConcurrentVideoTranscodes || 0;
+                        page.querySelector('#tcEnforce').checked = config.EnforceActiveSessions;
+                        page.querySelector('#tcNotify').checked = config.NotifyClient;
+                        page.querySelector('#tcNotifyHeader').value = config.NotificationHeader || '';
+                        page.querySelector('#tcNotifyText').value = config.NotificationText || '';
+                        page.querySelector('#tcLog').checked = config.LogDecisions;
+                        page.querySelector('#tcHistoryEnabled').checked = config.HistoryEnabled !== false;
+                        page.querySelector('#tcRetentionDays').value = config.HistoryRetentionDays || 30;
+                        page.querySelector('#tcMaxRows').value = config.HistoryMaxRows || 50000;
+                        state.config = config;
+                        page.querySelector('#tcResolution').value = config.RuleResolution || 'MostSpecific';
+                        page.querySelector('#tcCombineCaps').checked = config.CombineBitrateCaps !== false;
+                        state.rules = config.Rules || [];
+                        updateStatus();
+                        updateResolutionHelp();
+                        render();
+                    }).finally(function () {
+                        Dashboard.hideLoadingMsg();
+                    });
+                });
+
+                page.querySelector('#tcAddRule').addEventListener('click', function () {
+                    collect();
+                    var rule = defaultRule();
+                    state.rules.push(rule);
+                    state.open[rule.Id] = true;
+                    render();
+                    var added = page.querySelector('#tcRules .tc-rule:last-child');
+                    if (added) {
+                        added.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        var name = added.querySelector('[data-prop="Name"]');
+                        if (name) { name.select(); }
+                    }
+                });
+
+                var rulesEl = page.querySelector('#tcRules');
+
+                // Remember which cards are expanded so re-rendering (reorder, add, save) keeps them open.
+                rulesEl.addEventListener('toggle', function (e) {
+                    var el = e.target;
+                    if (el.classList && el.classList.contains('tc-rule')) {
+                        state.open[state.rules[Number(el.getAttribute('data-index'))].Id] = el.open;
+                    }
+                }, true);
+
+                // Keep the collapsed summary in sync while editing, without re-rendering the inputs.
+                function refreshSummary(e) {
+                    var el = e.target.closest('.tc-rule');
+                    if (!el || e.target.closest('summary')) {
+                        return;
+                    }
+                    var index = Number(el.getAttribute('data-index'));
+                    var rule = collectRule(el);
+                    el.className = ruleClass(rule);
+                    el.querySelector('summary').innerHTML = summaryHtml(rule, index);
+                }
+                rulesEl.addEventListener('input', refreshSummary);
+                rulesEl.addEventListener('change', refreshSummary);
+
+                rulesEl.addEventListener('click', function (e) {
+                    var button = e.target.closest('button[data-cmd]');
+                    if (!button) {
+                        return;
+                    }
+                    e.preventDefault(); // do not toggle the <details>
+                    e.stopPropagation();
+                    collect();
+                    var index = Number(button.closest('.tc-rule').getAttribute('data-index'));
+                    var cmd = button.getAttribute('data-cmd');
+                    var rules = state.rules;
+                    if (cmd === 'up' && index > 0) {
+                        rules.splice(index - 1, 0, rules.splice(index, 1)[0]);
+                    } else if (cmd === 'down' && index < rules.length - 1) {
+                        rules.splice(index + 1, 0, rules.splice(index, 1)[0]);
+                    } else if (cmd === 'copy') {
+                        var copy = JSON.parse(JSON.stringify(rules[index]));
+                        copy.Id = newGuid();
+                        copy.Name = (copy.Name || 'Rule') + ' (copy)';
+                        state.open[copy.Id] = true;
+                        rules.splice(index + 1, 0, copy);
+                    } else if (cmd === 'delete') {
+                        if (!window.confirm('Delete rule "' + (rules[index].Name || 'Unnamed rule') + '"?')) {
+                            return;
+                        }
+                        rules.splice(index, 1);
+                    }
+                    render();
+                });
+
+                page.querySelector('#TranscodeControlConfigForm').addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    collect();
+                    Dashboard.showLoadingMsg();
+                    validateIpRanges().then(function (invalid) {
+                        if (invalid.length) {
+                            Dashboard.hideLoadingMsg();
+                            Dashboard.alert({ title: 'Invalid IP ranges', message: 'These entries are not valid IP addresses or CIDR ranges: ' + invalid.join(', ') });
+                            return null;
+                        }
+                        return ApiClient.getPluginConfiguration(pluginId).then(function (config) {
+                            config.Enabled = page.querySelector('#tcEnabled').checked;
+                            config.DefaultAction = page.querySelector('#tcDefaultAction').value;
+                            config.MaxConcurrentVideoTranscodes = Math.max(0, parseInt(page.querySelector('#tcMaxConcurrent').value, 10) || 0);
+                            config.EnforceActiveSessions = page.querySelector('#tcEnforce').checked;
+                            config.NotifyClient = page.querySelector('#tcNotify').checked;
+                            config.NotificationHeader = page.querySelector('#tcNotifyHeader').value;
+                            config.NotificationText = page.querySelector('#tcNotifyText').value;
+                            config.LogDecisions = page.querySelector('#tcLog').checked;
+                            config.HistoryEnabled = page.querySelector('#tcHistoryEnabled').checked;
+                            config.HistoryRetentionDays = Math.max(1, parseInt(page.querySelector('#tcRetentionDays').value, 10) || 30);
+                            config.HistoryMaxRows = Math.max(1000, parseInt(page.querySelector('#tcMaxRows').value, 10) || 50000);
+                            state.config = config;
+                            config.RuleResolution = currentResolution();
+                            config.CombineBitrateCaps = page.querySelector('#tcCombineCaps').checked;
+                            config.Rules = state.rules;
+                            return ApiClient.updatePluginConfiguration(pluginId, config).then(function (result) {
+                                render();
+                                Dashboard.processPluginConfigurationUpdateResult(result);
+                            });
+                        });
+                    }).catch(function () {
+                        Dashboard.hideLoadingMsg();
+                        Dashboard.alert('Saving the configuration failed. Check the server log for details.');
+                    });
+                    return false;
+                });
+
+                page.querySelector('#tcSimulate').addEventListener('click', function () {
+                    var body = {
+                        IpAddress: page.querySelector('#tcSimIp').value || null,
+                        UserId: page.querySelector('#tcSimUser').value || null,
+                        Client: page.querySelector('#tcSimClient').value || null,
+                        ItemId: page.querySelector('#tcSimItem').value.trim() || null
+                    };
+                    var out = page.querySelector('#tcSimResult');
+                    ApiClient.ajax({
+                        type: 'POST',
+                        url: ApiClient.getUrl('TranscodeControl/Simulate'),
+                        data: JSON.stringify(body),
+                        contentType: 'application/json',
+                        dataType: 'json'
+                    }).then(function (result) {
+                        var rows = result.Sources.map(function (s) {
+                            return '<tr><td>' + esc(s.MediaSourceName || '-') + '</td><td>' + (s.IsLocal ? 'Local' : 'Remote') + '</td>' +
+                                '<td>' + esc(s.SizeMb == null ? '?' : s.SizeMb + ' MB') + '</td><td>' + esc(s.BitrateMbps == null ? '?' : s.BitrateMbps + ' Mbps') + '</td>' +
+                                '<td>' + esc((s.VideoHeight ? s.VideoHeight + 'p ' : '') + (s.VideoCodec || '')) + '</td>' +
+                                '<td>' + esc(s.MatchedRule || '(default action)') + '</td>' +
+                                '<td class="tc-act-' + esc(kindAction[s.MaxAllowed] || 'AllowAll') + '"><span class="tc-badge">' + esc(kinds[s.MaxAllowed] || s.MaxAllowed) + '</span>' +
+                                (s.BitrateCapMbps ? ' <span class="tc-chip">cap ' + esc(s.BitrateCapMbps) + ' Mbps</span>' : '') + '</td></tr>';
+                        }).join('');
+                        // Per version: why the winner won, and how every rule fared.
+                        var traces = result.Sources.map(function (s) {
+                            var trace = (s.Rules || []).map(function (r) {
+                                var icon = r.IsWinner ? '<span class="material-icons emoji_events tc-win" title="Winner"></span>'
+                                    : r.Matched ? '<span class="material-icons check tc-ok" title="Matched, lost"></span>'
+                                    : '<span class="material-icons close" title="Did not match"></span>';
+                                var status = r.IsWinner ? 'Winner' : r.Matched ? 'Matched, outranked' : esc(r.FailedCondition || 'Did not match');
+                                return '<tr class="' + (r.IsWinner ? 'tc-winner' : r.Matched ? '' : 'tc-nomatch') + '"><td>' + icon + '</td>' +
+                                    '<td>' + r.Position + '. ' + esc(r.Name) + '</td><td>' + esc(r.Priority) + '</td><td>' + esc(r.Specificity) + '</td>' +
+                                    '<td class="tc-act-' + esc(r.Action) + '"><span class="tc-badge">' + esc(actionInfo(r.Action).short) + '</span></td><td>' + status + '</td></tr>';
+                            }).join('');
+                            return (result.Sources.length > 1 ? '<div class="tc-source-title">' + esc(s.MediaSourceName || 'Version') + '</div>' : '') +
+                                '<div class="tc-explain"><span class="material-icons info" aria-hidden="true"></span><span>' + esc(s.Explanation) + '</span></div>' +
+                                (trace ? '<table class="tc-sim tc-trace"><thead><tr><th></th><th>Rule</th><th>Priority</th><th>Specificity</th><th>Action</th><th>Result</th></tr></thead><tbody>' + trace + '</tbody></table>' : '');
+                        }).join('');
+                        out.innerHTML = '<table class="tc-sim"><thead><tr><th>Version</th><th>Network</th><th>Size</th><th>Bitrate</th><th>Video</th><th>Matched</th><th>Most allowed</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+                            (result.ItemName ? '' : '<p class="fieldDescription">No item given (or not found): media conditions are treated as unknown.</p>') +
+                            traces;
+                    }).catch(function () {
+                        out.innerHTML = '<p>Test failed. Check the IP address and item id.</p>';
+                    });
+                });
+
+                // ---------------------------------------------------------------- History tab
+
+                var hist = { days: 7, outcomes: [], offset: 0, limit: 50, timer: null, searchTimer: null, open: {}, rows: [] };
+                var kindShort = { DirectPlay: 'Direct play', Remux: 'Remux', AudioTranscode: 'Audio transcode', VideoTranscode: 'Video transcode' };
+
+                function showTab(name) {
+                    page.querySelectorAll('.tc-tab').forEach(function (tab) {
+                        var active = tab.getAttribute('data-tab') === name;
+                        tab.classList.toggle('active', active);
+                        tab.setAttribute('aria-selected', active ? 'true' : 'false');
+                    });
+                    page.querySelector('#tcTabSettings').hidden = name !== 'settings';
+                    page.querySelector('#tcTabHistory').hidden = name !== 'history';
+                    if (name === 'history') {
+                        loadHistory();
+                    }
+                }
+
+                function historyVisible() {
+                    return document.body.contains(page) && !page.querySelector('#tcTabHistory').hidden && !document.hidden;
+                }
+
+                function query(extra) {
+                    var params = { days: hist.days };
+                    if (hist.outcomes.length) { params.outcomes = hist.outcomes.join(','); }
+                    var user = page.querySelector('#tcHistUser').value;
+                    if (user) { params.userId = user; }
+                    var search = page.querySelector('#tcHistSearch').value.trim();
+                    if (search) { params.search = search; }
+                    return Object.assign(params, extra || {});
+                }
+
+                function ago(iso) {
+                    var date = new Date(iso);
+                    var seconds = Math.round((Date.now() - date.getTime()) / 1000);
+                    if (seconds < 60) { return 'just now'; }
+                    if (seconds < 3600) { return Math.floor(seconds / 60) + ' min ago'; }
+                    if (seconds < 86400) { return Math.floor(seconds / 3600) + ' h ago'; }
+                    return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+                }
+
+                function fmtSize(bytes) { return bytes == null ? null : (bytes / 1073741824 >= 1 ? (bytes / 1073741824).toFixed(1) + ' GB' : Math.round(bytes / 1048576) + ' MB'); }
+                function fmtMbps(bps) { return bps == null ? null : (bps / 1000000).toFixed(bps >= 10000000 ? 0 : 1) + ' Mbps'; }
+
+                // The stored IP is masked; pick an address inside the same network for the rule tester.
+                function approxIp(masked) {
+                    if (!masked) { return ''; }
+                    if (/\.x$/.test(masked)) { return masked.replace(/\.x$/, '.1'); }
+                    var net = masked.replace(/\/64$/, '');
+                    return /::$/.test(net) ? net + '1' : net + '::1';
+                }
+
+                function notice(summary) {
+                    var el = page.querySelector('#tcHistoryNotice');
+                    var cfg = state.config || {};
+                    var text = '';
+                    if (cfg.HistoryEnabled === false) {
+                        text = 'Decision history is turned off. Existing rows are kept until they expire; enable "Keep decision history" in Settings to record new decisions.';
+                    } else if (!cfg.LogDecisions) {
+                        text = 'Recording blocked and stopped playback only. Turn on "Log and record every decision" in Settings to also see allowed transcodes.';
+                    }
+                    if (summary && summary.Dropped > 0) {
+                        text += (text ? ' ' : '') + summary.Dropped + ' decisions could not be recorded because the server was too busy.';
+                    }
+                    el.hidden = !text;
+                    el.querySelector('span:last-child').textContent = text;
+                }
+
+                function renderSummary(s) {
+                    function sum(map, keys) { return keys.reduce(function (n, k) { return n + ((map || {})[k] || 0); }, 0); }
+                    page.querySelector('#tcTileBlocked').textContent = sum(s.Rows, ['Blocked']);
+                    page.querySelector('#tcTileStopped').textContent = sum(s.Rows, ['Stopped']);
+                    page.querySelector('#tcTileAllowed').textContent = sum(s.Rows, ['Allowed', 'Capped']);
+                    page.querySelector('#tcTileRule').textContent = s.TopRule || '—';
+                    page.querySelector('#tcTileRule').title = s.TopRule || '';
+                    page.querySelector('#tcTileRuleLabel').textContent = s.TopRule ? 'Busiest rule · ' + s.TopRuleCount + ' rows' : 'Busiest rule';
+                    notice(s);
+                }
+
+                function detailHtml(r) {
+                    var media = [fmtSize(r.SizeBytes), fmtMbps(r.BitrateBps), (r.VideoHeight ? r.VideoHeight + 'p ' : '') + (r.VideoCodec || '')].filter(function (x) { return x && x.trim(); }).join(' · ');
+                    var rows = [
+                        ['First seen', new Date(r.TimestampUtc).toLocaleString()],
+                        ['Last seen', new Date(r.LastSeenUtc).toLocaleString() + (r.Count > 1 ? ' (' + r.Count + ' times)' : '')],
+                        ['Checked at', r.Stage === 'Session' ? 'Running session (enforcer)' : 'Playback start (PlaybackInfo)'],
+                        ['Network', (r.IsLocal ? 'Local' : 'Remote') + (r.MaskedIp ? ' · ' + r.MaskedIp : '')],
+                        ['Client', [r.Client, r.DeviceName].filter(Boolean).join(' · ')],
+                        ['Media', [r.MediaSourceName, media].filter(Boolean).join(' — ')],
+                        ['Needed', kindShort[r.Requested] || r.Requested],
+                        ['Allowed up to', kindShort[r.MaxAllowed] || r.MaxAllowed],
+                        ['Rule', (r.RuleName || '(default action)') + ' → ' + actionInfo(r.Action).short + (r.BitrateCapBps ? ' · cap ' + fmtMbps(r.BitrateCapBps) : '')],
+                        ['Reason', r.Reason],
+                        ['Why this rule', r.Explanation]
+                    ].filter(function (x) { return x[1]; });
+                    return '<dl>' + rows.map(function (x) { return '<dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('') + '</dl>' +
+                        '<button is="emby-button" type="button" class="raised button-alt emby-button" data-test="' + r.Id + '"><span class="material-icons science" aria-hidden="true"></span><span>Test with these values</span></button>' +
+                        (r.ItemId ? ' <a is="emby-linkbutton" class="raised button-alt emby-button" href="#/details?id=' + esc(r.ItemId) + '"><span class="material-icons open_in_new" aria-hidden="true"></span><span>Open item</span></a>' : '');
+                }
+
+                function renderTable(result) {
+                    hist.rows = result.Items || [];
+                    hist.total = result.TotalCount || 0;
+                    var table = page.querySelector('#tcHistTable');
+                    if (!hist.rows.length) {
+                        table.innerHTML = '<div class="tc-hist-empty"><span class="material-icons history" aria-hidden="true"></span>' +
+                            (hist.offset ? 'No more rows.' : 'No decisions recorded for this filter yet.') + '</div>';
+                    } else {
+                        table.innerHTML = '<table class="tc-hist"><thead><tr><th>When</th><th>User</th><th class="tc-hide-sm">Client</th><th>Item</th><th class="tc-hide-sm">Needed → allowed</th><th class="tc-hide-sm">Rule</th><th>Outcome</th></tr></thead><tbody>' +
+                            hist.rows.map(function (r) {
+                                var open = !!hist.open[r.Id];
+                                return '<tr class="tc-row' + (open ? ' open' : '') + '" data-id="' + r.Id + '">' +
+                                    '<td title="' + esc(new Date(r.LastSeenUtc).toLocaleString()) + '">' + esc(ago(r.LastSeenUtc)) + '</td>' +
+                                    '<td>' + esc(r.UserName || '—') + '</td>' +
+                                    '<td class="tc-hide-sm">' + esc(r.Client || '') + '<div class="tc-muted">' + esc(r.DeviceName || '') + '</div></td>' +
+                                    '<td>' + esc(r.ItemName || '—') + (r.MediaSourceName && r.MediaSourceName !== r.ItemName ? '<div class="tc-muted">' + esc(r.MediaSourceName) + '</div>' : '') + '</td>' +
+                                    '<td class="tc-hide-sm">' + esc(kindShort[r.Requested] || r.Requested) + '<span class="tc-arrow">→</span>' + esc(kindShort[r.MaxAllowed] || r.MaxAllowed) + '</td>' +
+                                    '<td class="tc-hide-sm">' + esc(r.RuleName || '(default)') + '</td>' +
+                                    '<td class="tc-out-' + esc(r.Outcome) + '"><span class="tc-badge">' + esc(r.Outcome) + '</span>' + (r.Count > 1 ? '<span class="tc-count" title="Repeated ' + r.Count + ' times">×' + r.Count + '</span>' : '') + '</td>' +
+                                    '</tr>' +
+                                    (open ? '<tr class="tc-detail"><td colspan="7">' + detailHtml(r) + '</td></tr>' : '');
+                            }).join('') + '</tbody></table>';
+                    }
+
+                    var total = result.TotalCount || 0;
+                    page.querySelector('#tcHistRange').textContent = total ? (hist.offset + 1) + '–' + Math.min(hist.offset + hist.limit, total) + ' of ' + total : '';
+                    page.querySelector('#tcHistPrev').disabled = hist.offset === 0;
+                    page.querySelector('#tcHistNext').disabled = hist.offset + hist.limit >= total;
+                }
+
+                function loadHistory() {
+                    var base = 'TranscodeControl/History';
+                    return Promise.all([
+                        ApiClient.getJSON(ApiClient.getUrl(base, query({ offset: hist.offset, limit: hist.limit }))),
+                        ApiClient.getJSON(ApiClient.getUrl(base + '/Summary', { days: hist.days }))
+                    ]).then(function (results) {
+                        renderTable(results[0]);
+                        renderSummary(results[1]);
+                    }).catch(function () {
+                        page.querySelector('#tcHistTable').innerHTML = '<div class="tc-hist-empty"><span class="material-icons error_outline" aria-hidden="true"></span>Could not load the history. Check the server log.</div>';
+                    });
+                }
+
+                function reloadFromStart() {
+                    hist.offset = 0;
+                    hist.open = {};
+                    loadHistory();
+                }
+
+                function setOutcomes(list) {
+                    hist.outcomes = list;
+                    page.querySelectorAll('#tcOutcomes button').forEach(function (b) {
+                        b.classList.toggle('active', list.indexOf(b.getAttribute('data-outcome')) >= 0);
+                    });
+                    reloadFromStart();
+                }
+
+                function fillHistoryUsers() {
+                    var select = page.querySelector('#tcHistUser');
+                    var current = select.value;
+                    select.innerHTML = '<option value="">All users</option>' + state.users.map(function (u) {
+                        return '<option value="' + esc(u.id) + '">' + esc(u.name) + '</option>';
+                    }).join('');
+                    select.value = current;
+                }
+
+                page.querySelectorAll('.tc-tab').forEach(function (tab) {
+                    tab.addEventListener('click', function () { showTab(tab.getAttribute('data-tab')); });
+                });
+
+                page.querySelector('#tcPeriod').addEventListener('click', function (e) {
+                    var b = e.target.closest('button[data-days]');
+                    if (!b) { return; }
+                    hist.days = Number(b.getAttribute('data-days'));
+                    page.querySelectorAll('#tcPeriod button').forEach(function (x) { x.classList.toggle('active', x === b); });
+                    reloadFromStart();
+                });
+
+                page.querySelector('#tcOutcomes').addEventListener('click', function (e) {
+                    var b = e.target.closest('button[data-outcome]');
+                    if (!b) { return; }
+                    var value = b.getAttribute('data-outcome');
+                    var list = hist.outcomes.slice();
+                    var i = list.indexOf(value);
+                    if (i >= 0) { list.splice(i, 1); } else { list.push(value); }
+                    setOutcomes(list);
+                });
+
+                page.querySelectorAll('.tc-tile[data-outcomes]').forEach(function (tile) {
+                    tile.addEventListener('click', function () { setOutcomes(tile.getAttribute('data-outcomes').split(',')); });
+                });
+
+                page.querySelector('#tcHistUser').addEventListener('change', reloadFromStart);
+                page.querySelector('#tcHistSearch').addEventListener('input', function () {
+                    clearTimeout(hist.searchTimer);
+                    hist.searchTimer = setTimeout(reloadFromStart, 350);
+                });
+
+                page.querySelector('#tcHistPrev').addEventListener('click', function () {
+                    hist.offset = Math.max(0, hist.offset - hist.limit);
+                    loadHistory();
+                });
+                page.querySelector('#tcHistNext').addEventListener('click', function () {
+                    hist.offset += hist.limit;
+                    loadHistory();
+                });
+                page.querySelector('#tcHistRefresh').addEventListener('click', loadHistory);
+
+                page.querySelector('#tcHistTable').addEventListener('click', function (e) {
+                    var test = e.target.closest('button[data-test]');
+                    if (test) {
+                        var r = hist.rows.filter(function (x) { return String(x.Id) === test.getAttribute('data-test'); })[0];
+                        if (!r) { return; }
+                        showTab('settings');
+                        page.querySelector('#tcSimIp').value = approxIp(r.MaskedIp);
+                        var userSelect = page.querySelector('#tcSimUser');
+                        Array.prototype.forEach.call(userSelect.options, function (o) { if (o.value && sameId(o.value, r.UserId)) { userSelect.value = o.value; } });
+                        page.querySelector('#tcSimClient').value = r.Client || '';
+                        page.querySelector('#tcSimItem').value = r.ItemId || '';
+                        page.querySelector('#tcSimulate').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        page.querySelector('#tcSimulate').click();
+                        return;
+                    }
+                    if (e.target.closest('.tc-detail')) {
+                        return;
+                    }
+                    var row = e.target.closest('tr.tc-row');
+                    if (!row) { return; }
+                    var id = row.getAttribute('data-id');
+                    hist.open[id] = !hist.open[id];
+                    renderTable({ Items: hist.rows, TotalCount: hist.total });
+                });
+
+                page.querySelector('#tcHistExport').addEventListener('click', function () {
+                    ApiClient.ajax({ type: 'GET', url: ApiClient.getUrl('TranscodeControl/History/Export', query()) }).then(function (response) {
+                        return response.blob();
+                    }).then(function (blob) {
+                        var a = document.createElement('a');
+                        a.href = URL.createObjectURL(blob);
+                        a.download = 'transcode-history.csv';
+                        document.body.appendChild(a);
+                        a.click();
+                        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+                    }).catch(function () {
+                        Dashboard.alert('Export failed. Check the server log for details.');
+                    });
+                });
+
+                page.querySelector('#tcHistClear').addEventListener('click', function () {
+                    if (!window.confirm('Delete all recorded decisions? This cannot be undone.')) {
+                        return;
+                    }
+                    ApiClient.ajax({ type: 'DELETE', url: ApiClient.getUrl('TranscodeControl/History') }).then(reloadFromStart).catch(function () {
+                        Dashboard.alert('Clearing the history failed. Check the server log for details.');
+                    });
+                });
+
+                // Auto-refresh only while the History tab is actually on screen.
+                function stopAutoRefresh() {
+                    clearInterval(hist.timer);
+                    hist.timer = null;
+                }
+                page.querySelector('#tcAutoRefresh').addEventListener('change', function (e) {
+                    stopAutoRefresh();
+                    if (e.target.checked) {
+                        hist.timer = setInterval(function () {
+                            if (!document.body.contains(page)) { stopAutoRefresh(); return; }
+                            if (historyVisible()) { loadHistory(); }
+                        }, 15000);
+                    }
+                });
+                page.addEventListener('viewhide', stopAutoRefresh);
+                page.addEventListener('pagehide', stopAutoRefresh);
+            })();
+        </script>
+    </div>
+</body>
+</html>

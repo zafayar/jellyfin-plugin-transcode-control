@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Transcode Control</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8b5cf6"/>
+      <stop offset="0.55" stop-color="#6366f1"/>
+      <stop offset="1" stop-color="#06b6d4"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.22"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <!-- userSpaceOnUse: a horizontal line has a zero-height bounding box, which would hide a bbox gradient -->
+    <linearGradient id="knob" gradientUnits="userSpaceOnUse" x1="322" y1="0" x2="430" y2="0">
+      <stop offset="0" stop-color="#a78bfa"/>
+      <stop offset="1" stop-color="#22d3ee"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#0b1020" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+
+  <!-- Tile -->
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bg)"/>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#sheen)"/>
+
+  <!-- Play glyph: the media stream -->
+  <path d="M168 132 L168 380 Q168 404 189 392 L380 280 Q400 268 380 256 L189 120 Q168 108 168 132 Z"
+        fill="#ffffff" fill-opacity="0.95" filter="url(#shadow)"/>
+
+  <!-- Badge: the policy sliders -->
+  <g filter="url(#shadow)">
+    <circle cx="376" cy="376" r="104" fill="#0f172a"/>
+    <circle cx="376" cy="376" r="104" fill="none" stroke="#ffffff" stroke-opacity="0.9" stroke-width="10"/>
+  </g>
+  <g stroke-linecap="round">
+    <line x1="322" y1="336" x2="430" y2="336" stroke="#ffffff" stroke-opacity="0.22" stroke-width="12"/>
+    <line x1="322" y1="376" x2="430" y2="376" stroke="#ffffff" stroke-opacity="0.22" stroke-width="12"/>
+    <line x1="322" y1="416" x2="430" y2="416" stroke="#ffffff" stroke-opacity="0.22" stroke-width="12"/>
+    <line x1="322" y1="336" x2="398" y2="336" stroke="url(#knob)" stroke-width="12"/>
+    <line x1="322" y1="376" x2="348" y2="376" stroke="url(#knob)" stroke-width="12"/>
+    <line x1="322" y1="416" x2="412" y2="416" stroke="url(#knob)" stroke-width="12"/>
+  </g>
+  <circle cx="398" cy="336" r="15" fill="#ffffff"/>
+  <circle cx="348" cy="376" r="15" fill="#ffffff"/>
+  <circle cx="412" cy="416" r="15" fill="#ffffff"/>
+</svg>
