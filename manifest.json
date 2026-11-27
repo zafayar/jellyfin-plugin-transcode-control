@@ -1,0 +1,21 @@
+[
+  {
+    "guid": "f7cc665b-b8c9-45fb-a4f0-47a822f48c43",
+    "name": "Transcode Control",
+    "description": "Transcode Control lets administrators decide, per playback, how much work the server may do: allow everything, block video re-encoding, block all re-encoding (remux only) or require direct play. Rules match on client IP / network (local vs remote, CIDR ranges), file size, source bitrate, resolution, codec, user, library, client and media type, and can also cap the streaming bitrate or limit concurrent video transcodes. When several rules match, priority and a configurable strategy (most specific, most restrictive, most permissive or first match) pick the winner. A rule tester explains every decision, and a History tab shows what was blocked, stopped or allowed.",
+    "overview": "Rule-based control over when Jellyfin is allowed to transcode",
+    "owner": "zafayar",
+    "category": "General",
+    "imageUrl": "https://raw.githubusercontent.com/zafayar/jellyfin-plugin-transcode-control/master/assets/thumb.png",
+    "versions": [
+      {
+        "version": "1.2.1.0",
+        "changelog": "history storage moved to EF Core (the server's own SQLite stack); existing history databases are used as-is.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/zafayar/jellyfin-plugin-transcode-control/releases/download/v1.2.1.0/transcode-control_1.2.1.0.zip",
+        "checksum": "18defd13f4037e24743c4a55e9f4c99b",
+        "timestamp": "2026-11-27T14:06:04Z"
+      }
+    ]
+  }
+]
