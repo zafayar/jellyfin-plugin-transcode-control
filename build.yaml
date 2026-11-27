@@ -11,7 +11,10 @@ description: >
   (remux only) or require direct play. Rules match on client IP / network
   (local vs remote, CIDR ranges), file size, source bitrate, resolution, codec,
   user, library, client and media type, and can also cap the streaming bitrate
-  or limit concurrent video transcodes.
+  or limit concurrent video transcodes. When several rules match, priority and a
+  configurable strategy (most specific, most restrictive, most permissive or first
+  match) pick the winner. A rule tester explains every decision, and a History tab
+  shows what was blocked, stopped or allowed.
 category: "General"
 owner: "zafayar"
 artifacts:

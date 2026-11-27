@@ -1,45 +1,79 @@
 name: '🚀 Release Plugin'
 
-# Builds the plugin zip with JPRM (the same tool the official Jellyfin plugin repository uses)
-# and attaches it, plus its MD5 checksum, to the GitHub release.
+# Publishing a GitHub release tagged vX.Y.Z.W:
+#   1. runs the tests and builds the plugin zip with build.ps1 (same output as a local build),
+#   2. attaches the zip to the release,
+#   3. adds the version to manifest.json on master, the Jellyfin plugin repository file:
+#      https://raw.githubusercontent.com/<owner>/<repo>/master/manifest.json
 
 on:
   release:
     types:
       - published
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing release tag to (re)publish, e.g. v1.2.1.0'
+        required: true
 
 permissions:
   contents: write
 
+concurrency:
+  group: release-manifest
+  cancel-in-progress: false
+
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - name: Checkout Repository
+      - name: Checkout release tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.TAG }}
 
       - name: Setup .NET
         uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         with:
           dotnet-version: "10.0.x"
 
-      - name: Derive version from tag
-        id: version
-        run: echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
-        env:
-          TAG: ${{ github.event.release.tag_name }}
-
-      - name: Build Jellyfin Plugin
-        uses: oddstr13/jellyfin-plugin-repository-manager@9497a0a499416cc572ed2e07a391d9f943a37b4d # v1.1.1
-        id: jprm
-        with:
-          dotnet-target: "net10.0"
-          version: ${{ steps.version.outputs.version }}
-
-      - name: Upload release assets
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Test and build
+        id: build
+        shell: pwsh
         run: |
-          ARTIFACT="${{ steps.jprm.outputs.artifact }}"
-          md5sum "$ARTIFACT" | awk '{print $1}' > "$ARTIFACT.md5"
-          gh release upload "${{ github.event.release.tag_name }}" "$ARTIFACT" "$ARTIFACT.md5" --clobber
+          $version = $env:TAG -replace '^v', ''
+          if (-not ($version -as [version])) { throw "Tag '$env:TAG' is not a four-part version like v1.2.1.0" }
+          ./build.ps1 -Version $version -Zip
+          . ./scripts/BuildYaml.ps1
+          $zip = Join-Path 'dist' (Get-PackageFileName (Read-BuildYaml ./build.yaml) $version)
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "zip=$zip" >> $env:GITHUB_OUTPUT
+
+      - name: Attach zip to release
+        run: |
+          gh release upload "$TAG" "${{ steps.build.outputs.zip }}" --clobber
+          cp "${{ steps.build.outputs.zip }}" "$RUNNER_TEMP/"
+
+      - name: Update manifest.json on master
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $repo = '${{ github.repository }}'
+          $zip = Join-Path $env:RUNNER_TEMP (Split-Path '${{ steps.build.outputs.zip }}' -Leaf)
+          git fetch origin master
+          git checkout -B master origin/master
+          ./scripts/update-manifest.ps1 `
+            -Version '${{ steps.build.outputs.version }}' `
+            -ZipPath $zip `
+            -SourceUrl "https://github.com/$repo/releases/download/$env:TAG/$(Split-Path $zip -Leaf)" `
+            -ImageUrl "https://raw.githubusercontent.com/$repo/master/assets/thumb.png"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add manifest.json
+          git diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) { Write-Host 'manifest.json unchanged'; exit 0 }
+          git commit -m "Add $env:TAG to plugin repository manifest"
+          git push origin master

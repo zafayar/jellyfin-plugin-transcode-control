@@ -141,6 +141,26 @@ The same check is available as an admin-only API: `POST /TranscodeControl/Simula
 
 Requires Jellyfin **12.4** or later (`targetAbi 12.4.0.0`, .NET 10).
 
+### From the plugin repository (recommended)
+
+1. In Jellyfin, open *Dashboard → Plugins → Repositories* (the *Manage repositories* button on the Catalog tab in newer dashboards).
+2. Add a repository with any name and this URL:
+
+   ```
+   https://raw.githubusercontent.com/zafayar/jellyfin-plugin-transcode-control/master/manifest.json
+   ```
+
+3. Open the *Catalog*, find **Transcode Control** under *General*, and install it.
+4. Restart Jellyfin.
+
+New releases then show up as updates in the dashboard like any official plugin.
+
+### Manual install
+
+1. Download `transcode-control_<version>.zip` from the [releases](https://github.com/zafayar/jellyfin-plugin-transcode-control/releases).
+2. Extract it into a folder named `Transcode Control_<version>` inside your Jellyfin plugins directory.
+3. Restart Jellyfin.
+
 ### Build script
 
 `build.ps1` runs on PowerShell 7+ on any OS, and on Windows PowerShell 5.1. It reads the name, GUID, version, `targetAbi` and artifacts from `build.yaml`, then:
@@ -175,7 +195,16 @@ Typical plugin directories:
 
 Restart Jellyfin after installing, then configure the plugin under *Dashboard → Plugins → Transcode Control*.
 
-GitHub releases build a JPRM zip automatically through `.github/workflows/release.yaml`.
+### Publishing a release
+
+1. Bump `version` in `build.yaml`, and add a `<version>: …` line at the top of its `changelog`.
+2. Create a GitHub release tagged `v<version>`, e.g. `v1.2.1.0`.
+3. `.github/workflows/release.yaml` then:
+   - runs the tests,
+   - builds `transcode-control_<version>.zip` with `build.ps1` and attaches it to the release,
+   - adds the version (with its MD5 checksum) to `manifest.json` on `master` using `scripts/update-manifest.ps1`.
+
+   That last step is what makes Jellyfin offer the update.
 
 ## Development
 

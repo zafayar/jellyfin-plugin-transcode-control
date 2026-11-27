@@ -35,7 +35,7 @@ param(
     # Overrides the version from build.yaml (e.g. for CI builds).
     [string] $Version,
 
-    # Also produce <Name>_<Version>.zip with the folder contents at its root (installable format).
+    # Also produce <name-slug>_<Version>.zip with the folder contents at its root (the format Jellyfin installs).
     [switch] $Zip,
 
     # Copy the finished folder into this Jellyfin plugins directory, replacing older versions of this plugin.
@@ -47,31 +47,7 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
-function Read-BuildYaml([string] $Path) {
-    # Minimal reader for the flat build.yaml format used by Jellyfin plugins:
-    # "key: value", "key: >" folded blocks and "key:" followed by "- item" lists.
-    $result = @{}
-    $key = $null
-    $mode = $null
-    foreach ($line in Get-Content -LiteralPath $Path) {
-        if ($line -match '^---\s*$' -or $line -match '^\s*#') { continue }
-        if ($line -match '^([A-Za-z][\w-]*):\s*(.*)$') {
-            $key = $Matches[1]
-            $value = $Matches[2].Trim()
-            if ($value -eq '>' -or $value -eq '|') { $mode = 'block'; $result[$key] = '' }
-            elseif ($value -eq '') { $mode = 'list'; $result[$key] = @() }
-            else { $mode = $null; $result[$key] = $value.Trim('"', "'") }
-            continue
-        }
-        if ($mode -eq 'list' -and $line -match '^\s*-\s*(.+)$') {
-            $result[$key] += $Matches[1].Trim().Trim('"', "'")
-        }
-        elseif ($mode -eq 'block' -and $line.Trim() -ne '') {
-            $result[$key] = ($result[$key] + ' ' + $line.Trim()).Trim()
-        }
-    }
-    return $result
-}
+. (Join-Path $PSScriptRoot 'scripts/BuildYaml.ps1')
 
 $repoRoot = $PSScriptRoot
 $manifest = Read-BuildYaml (Join-Path $repoRoot 'build.yaml')
@@ -154,7 +130,7 @@ $metaPath = Join-Path $pluginDir 'meta.json'
 [IO.File]::WriteAllText($metaPath, ($meta | ConvertTo-Json -Depth 3), (New-Object Text.UTF8Encoding($false)))
 
 if ($Zip) {
-    $zipPath = Join-Path $Output ($folderName + '.zip')
+    $zipPath = Join-Path $Output (Get-PackageFileName $manifest $pluginVersion)
     if (Test-Path $zipPath) { Remove-Item -Force $zipPath }
     Compress-Archive -Path (Join-Path $pluginDir '*') -DestinationPath $zipPath
     $md5 = (Get-FileHash -Algorithm MD5 -LiteralPath $zipPath).Hash.ToLowerInvariant()
